@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudyBuddy AI – Your Smart Study Partner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --blue: #2563eb; --blue-light: #3b82f6; --sky: #0ea5e9;
+      --cyan: #06b6d4; --white: #ffffff; --bg: #f0f7ff;
+      --card: #ffffff; --border: #e2e8f0; --text: #1e293b;
+      --muted: #64748b; --green: #10b981; --red: #ef4444;
+      --orange: #f59e0b; --purple: #7c3aed;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* OVERLAY */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; padding: 1rem;
+    }
+    .overlay.hidden { display: none; }
+
+    /* MODAL */
+    .modal {
+      background: white; border-radius: 24px;
+      padding: 2rem; width: 100%; max-width: 420px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: popIn 0.3s cubic-bezier(.175,.885,.32,1.275) both;
+    }
+    @keyframes popIn { from { opacity:0; transform:scale(0.9); } to { opacity:1; transform:scale(1); } }
+
+    .modal-logo {
+      text-align: center; margin-bottom: 1.5rem;
+      font-family: 'Poppins', sans-serif; font-size: 1.8rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .modal h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 0.4rem; color: var(--text); }
+    .modal p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+    .input-group { margin-bottom: 1rem; }
+    .input-group label { display: block; font-size: 0.8rem; font-weight: 800; color: var(--muted); margin-bottom: 0.4rem; letter-spacing: 0.5px; text-transform: uppercase; }
+    .input-group input {
+      width: 100%; padding: 0.85rem 1rem; border-radius: 12px;
+      border: 2px solid var(--border); font-family: 'Nunito', sans-serif;
+      font-size: 1rem; color: var(--text); outline: none;
+      transition: border 0.2s; background: var(--bg);
+    }
+    .input-group input:focus { border-color: var(--blue); background: white; }
+
+    .modal-btn {
+      width: 100%; padding: 0.9rem; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, var(--blue), var(--sky));
+      color: white; font-family: 'Nunito', sans-serif;
+      font-size: 1rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 16px rgba(37,99,235,0.3);
+      transition: all 0.2s; margin-bottom: 0.8rem;
+    }
+    .modal-btn:hover { transform: translateY(-2px); }
+    .modal-switch { text-align: center; font-size: 0.85rem; color: var(--muted); }
+    .modal-switch a { color: var(--blue); font-weight: 800; cursor: pointer; text-decoration: none; }
+    .modal-error { background: #fee2e2; color: #991b1b; padding: 0.6rem 1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.8rem; display: none; }
+
+    /* PAYMENT MODAL */
+    .payment-modal { max-width: 480px; }
+    .upi-box {
+      background: var(--bg); border-radius: 16px; padding: 1.5rem;
+      text-align: center; margin: 1rem 0; border: 2px solid var(--border);
+    }
+    .upi-id { font-size: 1.4rem; font-weight: 900; color: var(--blue); letter-spacing: 1px; }
+    .upi-name { color: var(--muted); font-size: 0.85rem; margin-top: 0.3rem; }
+    .amount-badge {
+      display: inline-block; background: linear-gradient(135deg, var(--green), #059669);
+      color: white; padding: 0.5rem 1.5rem; border-radius: 999px;
+      font-size: 1.2rem; font-weight: 900; margin: 0.5rem 0;
+    }
+    .steps-list { text-align: left; margin: 1rem 0; }
+    .step-item { display: flex; gap: 0.8rem; align-items: flex-start; margin-bottom: 0.8rem; }
+    .step-num { background: var(--blue); color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 900; flex-shrink: 0; }
+    .step-text { font-size: 0.9rem; color: var(--text); line-height: 1.5; }
+    .whatsapp-btn {
+      width: 100%; padding: 0.9rem; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #25d366, #128c7e);
+      color: white; font-family: 'Nunito', sans-serif;
+      font-size: 1rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 16px rgba(37,211,102,0.3); margin-bottom: 0.8rem;
+    }
+    .close-btn { width: 100%; padding: 0.7rem; border-radius: 12px; border: 1.5px solid var(--border); background: white; font-family: 'Nunito', sans-serif; font-size: 0.9rem; font-weight: 700; cursor: pointer; color: var(--muted); }
+
+    /* NAV */
+    nav {
+      background: white; border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem; display: flex; align-items: center;
+      justify-content: space-between; box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .logo { font-family: 'Poppins', sans-serif; font-size: 1.4rem; font-weight: 800; background: linear-gradient(135deg, var(--blue), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-right { display: flex; align-items: center; gap: 0.8rem; }
+    .user-badge { background: var(--bg); border: 1.5px solid var(--border); border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.8rem; font-weight: 800; color: var(--blue); }
+    .premium-badge { background: linear-gradient(135deg, var(--orange), #d97706); color: white; border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.8rem; font-weight: 800; }
+    .logout-btn { background: none; border: none; color: var(--muted); font-size: 0.8rem; cursor: pointer; font-family: 'Nunito', sans-serif; font-weight: 700; }
+
+    /* HERO */
+    .hero { background: linear-gradient(135deg, #1d4ed8, #0ea5e9, #06b6d4); padding: 3rem 1.5rem 4rem; text-align: center; position: relative; overflow: hidden; }
+    .hero h1 { font-family: 'Poppins', sans-serif; font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 800; color: white; margin-bottom: 0.8rem; }
+    .hero p { color: rgba(255,255,255,0.85); font-size: 1rem; max-width: 480px; margin: 0 auto 1.5rem; }
+    .wave { height: 50px; background: var(--bg); clip-path: ellipse(55% 100% at 50% 100%); margin-top: -25px; }
+
+    /* FREE COUNTER */
+    .counter-bar {
+      max-width: 760px; margin: -10px auto 0; padding: 0 1rem;
+      position: relative; z-index: 10;
+    }
+    .counter-card {
+      background: white; border-radius: 16px; padding: 1rem 1.5rem;
+      box-shadow: 0 4px 20px rgba(37,99,235,0.12);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 0.8rem;
+    }
+    .counter-left { display: flex; align-items: center; gap: 0.8rem; }
+    .counter-dots { display: flex; gap: 0.4rem; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--border); transition: all 0.3s; }
+    .dot.used { background: var(--blue); }
+    .dot.empty { background: #dbeafe; border: 2px solid var(--blue-light); }
+    .counter-text { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+    .upgrade-btn {
+      background: linear-gradient(135deg, var(--orange), #d97706);
+      color: white; border: none; border-radius: 999px;
+      padding: 0.5rem 1.2rem; font-family: 'Nunito', sans-serif;
+      font-size: 0.82rem; font-weight: 800; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .upgrade-btn:hover { transform: scale(1.05); }
+    .premium-active { color: var(--green); font-weight: 800; font-size: 0.85rem; }
+
+    /* TABS */
+    .tabs-wrapper { max-width: 760px; margin: 1.5rem auto 0; padding: 0 1rem; }
+    .tabs { display: flex; gap: 0.4rem; background: white; padding: 0.4rem; border-radius: 14px; box-shadow: 0 4px 20px rgba(37,99,235,0.1); }
+    .tab-btn { flex: 1; padding: 0.7rem 0.4rem; border-radius: 10px; border: none; font-family: 'Nunito', sans-serif; font-size: 0.85rem; font-weight: 800; cursor: pointer; transition: all 0.25s; background: transparent; color: var(--muted); }
+    .tab-btn.active { background: linear-gradient(135deg, var(--blue), var(--sky)); color: white; box-shadow: 0 4px 16px rgba(37,99,235,0.3); }
+
+    /* MAIN */
+    .main { max-width: 760px; margin: 1.5rem auto 4rem; padding: 0 1rem; }
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeUp 0.4s ease both; }
+
+    .card { background: white; border-radius: 18px; padding: 1.3rem; margin-bottom: 1.2rem; box-shadow: 0 4px 20px rgba(37,99,235,0.07); border: 1px solid var(--border); }
+    .card-label { font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--blue); margin-bottom: 0.6rem; }
+    .subject-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+    .chip { padding: 0.35rem 0.8rem; border-radius: 999px; border: 1.5px solid var(--border); background: white; font-size: 0.78rem; font-weight: 700; cursor: pointer; color: var(--muted); transition: all 0.2s; }
+    .chip:hover, .chip.active { border-color: var(--blue); color: var(--blue); background: #eff6ff; }
+
+    textarea { width: 100%; border: 2px solid var(--border); border-radius: 12px; padding: 0.85rem 1rem; font-family: 'Nunito', sans-serif; font-size: 0.95rem; color: var(--text); outline: none; resize: vertical; transition: border 0.2s; background: var(--bg); }
+    textarea:focus { border-color: var(--blue); background: white; }
+
+    .btn-primary { width: 100%; padding: 0.85rem; border-radius: 12px; border: none; background: linear-gradient(135deg, var(--blue), var(--sky)); color: white; font-family: 'Nunito', sans-serif; font-size: 1rem; font-weight: 800; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; box-shadow: 0 4px 16px rgba(37,99,235,0.3); }
+    .btn-primary:hover { transform: translateY(-2px); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-secondary { background: var(--bg); color: var(--blue); border: 1.5px solid var(--border); font-size: 0.82rem; padding: 0.45rem 0.9rem; border-radius: 8px; font-family: 'Nunito', sans-serif; font-weight: 700; cursor: pointer; }
+
+    .loading-bar { height: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--blue), var(--cyan), var(--blue)); background-size: 200% 100%; animation: shimmer 1.5s linear infinite; margin-bottom: 0.5rem; display: none; }
+    .loading-bar.active { display: block; }
+    .loading-text { text-align: center; color: var(--blue); font-weight: 700; font-size: 0.9rem; padding: 0.4rem; display: none; }
+    .loading-text.active { display: block; }
+
+    .output-card { background: white; border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 4px 20px rgba(37,99,235,0.07); overflow: hidden; display: none; margin-bottom: 1.2rem; }
+    .output-card.visible { display: block; animation: fadeUp 0.4s ease both; }
+    .output-header { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1.3rem; border-bottom: 1px solid var(--border); background: #eff6ff; flex-wrap: wrap; gap: 0.5rem; }
+    .output-title { font-weight: 800; color: var(--blue); font-size: 0.95rem; }
+    .output-actions { display: flex; gap: 0.5rem; }
+    .output-body { padding: 1.3rem; font-size: 0.92rem; line-height: 1.8; color: var(--text); white-space: pre-wrap; word-break: break-word; max-height: 480px; overflow-y: auto; }
+
+    /* QUIZ */
+    .quiz-q { background: var(--bg); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; border-left: 4px solid var(--blue); }
+    .quiz-q p { font-weight: 700; margin-bottom: 0.6rem; }
+    .quiz-opt { display: block; width: 100%; text-align: left; padding: 0.55rem 1rem; margin: 0.25rem 0; border-radius: 8px; border: 1.5px solid var(--border); background: white; font-family: 'Nunito', sans-serif; font-size: 0.88rem; cursor: pointer; transition: all 0.2s; font-weight: 600; color: var(--text); }
+    .quiz-opt:hover { border-color: var(--blue); background: #eff6ff; color: var(--blue); }
+    .quiz-opt.correct { background: #dcfce7; border-color: var(--green); color: #166534; }
+    .quiz-opt.wrong { background: #fee2e2; border-color: var(--red); color: #991b1b; }
+
+    /* LIMIT MODAL */
+    .limit-modal { text-align: center; }
+    .limit-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .limit-modal h2 { color: var(--red); margin-bottom: 0.5rem; }
+    .limit-modal p { color: var(--muted); margin-bottom: 1.5rem; }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: 2rem; right: 2rem; color: white; font-weight: 800; padding: 0.75rem 1.4rem; border-radius: 12px; font-size: 0.9rem; z-index: 9999; transform: translateY(80px); opacity: 0; transition: all 0.35s cubic-bezier(.175,.885,.32,1.275); }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes shimmer { 0%{background-position:100% 0} 100%{background-position:-100% 0} }
+
+    footer { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.82rem; border-top: 1px solid var(--border); background: white; }
+    footer span { color: var(--blue); font-weight: 800; }
+  </style>
+</head>
+<body>
+
+<!-- ===== LOGIN OVERLAY ===== -->
+<div class="overlay" id="login-overlay">
+  <div class="modal">
+    <div class="modal-logo">StudyBuddy AI 🧠</div>
+    <div id="login-form">
+      <h2>Welcome Back! 👋</h2>
+      <p>Sign in to continue your learning journey!</p>
+      <div class="modal-error" id="login-error"></div>
+      <div class="input-group"><label>Email</label><input type="email" id="login-email" placeholder="your@email.com"/></div>
+      <div class="input-group"><label>Password</label><input type="password" id="login-pass" placeholder="Your password"/></div>
+      <button class="modal-btn" onclick="login()">Sign In 🚀</button>
+      <div class="modal-switch">Don't have an account? <a onclick="showSignup()">Sign Up Free</a></div>
+    </div>
+    <div id="signup-form" style="display:none">
+      <h2>Create Account! 🎓</h2>
+      <p>Join thousands of students studying smarter!</p>
+      <div class="modal-error" id="signup-error"></div>
+      <div class="input-group"><label>Name</label><input type="text" id="signup-name" placeholder="Your full name"/></div>
+      <div class="input-group"><label>Email</label><input type="email" id="signup-email" placeholder="your@email.com"/></div>
+      <div class="input-group"><label>Password</label><input type="password" id="signup-pass" placeholder="Create password"/></div>
+      <button class="modal-btn" onclick="signup()">Create Account 🎉</button>
+      <div class="modal-switch">Already have an account? <a onclick="showLogin()">Sign In</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAYMENT OVERLAY ===== -->
+<div class="overlay hidden" id="payment-overlay">
+  <div class="modal payment-modal">
+    <div class="modal-logo">Upgrade to Premium ⭐</div>
+    <div class="upi-box">
+      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.3rem;">Pay via UPI</div>
+      <div class="upi-id">9961619440@upi</div>
+      <div class="upi-name">Ajsal (StudyBuddy AI)</div>
+      <div style="margin:0.8rem 0"><div class="amount-badge">₹99 for 2 Weeks</div></div>
+      <div style="font-size:0.8rem;color:var(--muted);">Unlimited questions • All subjects • Priority support</div>
+    </div>
+    <div class="steps-list">
+      <div class="step-item"><div class="step-num">1</div><div class="step-text">Open any UPI app (GPay, PhonePe, Paytm)</div></div>
+      <div class="step-item"><div class="step-num">2</div><div class="step-text">Send ₹99 to <b>9961619440@upi</b></div></div>
+      <div class="step-item"><div class="step-num">3</div><div class="step-text">Take screenshot of payment</div></div>
+      <div class="step-item"><div class="step-num">4</div><div class="step-text">Send screenshot on WhatsApp — we will activate your premium within 1 hour!</div></div>
+    </div>
+    <button class="whatsapp-btn" onclick="openWhatsApp()">
+      📱 Send Screenshot on WhatsApp
+    </button>
+    <button class="close-btn" onclick="closePayment()">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== LIMIT OVERLAY ===== -->
+<div class="overlay hidden" id="limit-overlay">
+  <div class="modal limit-modal">
+    <div class="limit-icon">😔</div>
+    <h2>Daily Limit Reached!</h2>
+    <p>You have used all 5 free questions today.<br>Upgrade to Premium for unlimited access!</p>
+    <div class="upi-box" style="margin-bottom:1rem;">
+      <div class="amount-badge">₹99 for 2 Weeks</div>
+      <div style="margin-top:0.5rem;font-size:0.85rem;color:var(--muted);">Unlimited questions every day!</div>
+    </div>
+    <button class="modal-btn" onclick="showPayment()">⭐ Upgrade Now — ₹99</button>
+    <button class="close-btn" onclick="closeLimit()" style="margin-top:0.5rem;">Maybe Tomorrow</button>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<nav>
+  <div class="logo">StudyBuddy AI</div>
+  <div class="nav-right">
+    <span class="user-badge" id="nav-user">👤 Student</span>
+    <span class="premium-badge" id="nav-premium" style="display:none">⭐ Premium</span>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Study Smarter with AI! 🧠</h1>
+  <p>Ask questions, make notes, generate quizzes — your personal AI tutor!</p>
+</div>
+<div class="wave"></div>
+
+<!-- COUNTER BAR -->
+<div class="counter-bar">
+  <div class="counter-card">
+    <div class="counter-left">
+      <div class="counter-dots" id="counter-dots"></div>
+      <div class="counter-text" id="counter-text">5 free questions today</div>
+    </div>
+    <div id="upgrade-section">
+      <button class="upgrade-btn" onclick="showPayment()">⭐ Upgrade ₹99 / 2 weeks</button>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-wrapper">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('ask', this)">🤔 Ask AI</button>
+    <button class="tab-btn" onclick="switchTab('notes', this)">📝 Auto Notes</button>
+    <button class="tab-btn" onclick="switchTab('quiz', this)">❓ Quiz</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ASK PANEL -->
+  <div class="panel active" id="panel-ask">
+    <div class="card">
+      <div class="card-label">🎯 Subject</div>
+      <div class="subject-chips">
+        <button class="chip active" onclick="setChip(this)">All</button>
+        <button class="chip" onclick="setChip(this)">Maths</button>
+        <button class="chip" onclick="setChip(this)">Physics</button>
+        <button class="chip" onclick="setChip(this)">Chemistry</button>
+        <button class="chip" onclick="setChip(this)">Biology</button>
+        <button class="chip" onclick="setChip(this)">History</button>
+        <button class="chip" onclick="setChip(this)">Geography</button>
+        <button class="chip" onclick="setChip(this)">English</button>
+        <button class="chip" onclick="setChip(this)">Computer Science</button>
+      </div>
+      <div class="card-label">🤔 Your Question</div>
+      <textarea id="ask-input" rows="4" placeholder="e.g. What is Newton's second law? How does photosynthesis work?"></textarea>
+    </div>
+    <div class="loading-bar" id="ask-bar"></div>
+    <div class="loading-text" id="ask-loading">🧠 Thinking...</div>
+    <button class="btn-primary" id="ask-btn" onclick="askAI()">🤔 Get Answer!</button>
+    <br/><br/>
+    <div class="output-card" id="ask-output">
+      <div class="output-header">
+        <div class="output-title">✅ Answer Ready!</div>
+        <div class="output-actions"><button class="btn-secondary" onclick="copyText('ask-body')">📋 Copy</button></div>
+      </div>
+      <div class="output-body" id="ask-body"></div>
+    </div>
+  </div>
+
+  <!-- NOTES PANEL -->
+  <div class="panel" id="panel-notes">
+    <div class="card">
+      <div class="card-label">📚 Subject</div>
+      <div class="subject-chips">
+        <button class="chip active" onclick="setChip(this)">General</button>
+        <button class="chip" onclick="setChip(this)">Maths</button>
+        <button class="chip" onclick="setChip(this)">Physics</button>
+        <button class="chip" onclick="setChip(this)">Chemistry</button>
+        <button class="chip" onclick="setChip(this)">Biology</button>
+        <button class="chip" onclick="setChip(this)">History</button>
+        <button class="chip" onclick="setChip(this)">Computer Science</button>
+      </div>
+      <div class="card-label">📋 Topic or Text</div>
+      <textarea id="notes-input" rows="5" placeholder="Type a topic like 'Photosynthesis' or paste any text — AI will make clean notes!"></textarea>
+    </div>
+    <div class="loading-bar" id="notes-bar"></div>
+    <div class="loading-text" id="notes-loading">📝 Making your notes...</div>
+    <button class="btn-primary" id="notes-btn" onclick="makeNotes()">📝 Generate Notes!</button>
+    <br/><br/>
+    <div class="output-card" id="notes-output">
+      <div class="output-header">
+        <div class="output-title">✅ Notes Ready!</div>
+        <div class="output-actions">
+          <button class="btn-secondary" onclick="copyText('notes-body')">📋 Copy</button>
+          <button class="btn-secondary" onclick="downloadNotes()">⬇️ Save</button>
+        </div>
+      </div>
+      <div class="output-body" id="notes-body"></div>
+    </div>
+  </div>
+
+  <!-- QUIZ PANEL -->
+  <div class="panel" id="panel-quiz">
+    <div class="card">
+      <div class="card-label">🎯 Subject</div>
+      <div class="subject-chips">
+        <button class="chip active" onclick="setChip(this)">General</button>
+        <button class="chip" onclick="setChip(this)">Maths</button>
+        <button class="chip" onclick="setChip(this)">Physics</button>
+        <button class="chip" onclick="setChip(this)">Chemistry</button>
+        <button class="chip" onclick="setChip(this)">Biology</button>
+        <button class="chip" onclick="setChip(this)">History</button>
+        <button class="chip" onclick="setChip(this)">Computer Science</button>
+      </div>
+      <div class="card-label">📖 Quiz Topic</div>
+      <textarea id="quiz-input" rows="3" placeholder="e.g. Photosynthesis, World War 2, Newton's Laws..."></textarea>
+    </div>
+    <div class="loading-bar" id="quiz-bar"></div>
+    <div class="loading-text" id="quiz-loading">❓ Generating quiz...</div>
+    <button class="btn-primary" id="quiz-btn" onclick="generateQuiz()">❓ Generate Quiz!</button>
+    <br/><br/>
+    <div id="quiz-area"></div>
+  </div>
+
+</div>
+
+<footer>Made with 💙 by <span>StudyBuddy AI</span> · Free for students · Study smarter!</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===== CONFIG =====
+  var GROQ_KEY = "PASTE_YOUR_KEY_HERE";
+  var WHATSAPP = "919961619440";
+  var FREE_LIMIT = 5;
+
+  // ===== STATE =====
+  var currentUser = null;
+  var users = JSON.parse(localStorage.getItem('sb_users') || '{}');
+  var currentSubject = 'All';
+  var quizData = []; var quizScore = 0; var quizAnswered = 0;
+
+  // ===== INIT =====
+  window.onload = function() {
+    var saved = localStorage.getItem('sb_current');
+    if (saved) {
+      currentUser = JSON.parse(saved);
+      showApp();
+    }
+  };
+
+  // ===== AUTH =====
+  function login() {
+    var email = document.getElementById('login-email').value.trim();
+    var pass = document.getElementById('login-pass').value;
+    var err = document.getElementById('login-error');
+    if (!email || !pass) { showErr(err, 'Please fill all fields!'); return; }
+    if (!users[email]) { showErr(err, 'Account not found! Please sign up.'); return; }
+    if (users[email].password !== pass) { showErr(err, 'Wrong password!'); return; }
+    currentUser = users[email];
+    localStorage.setItem('sb_current', JSON.stringify(currentUser));
+    showApp();
+  }
+
+  function signup() {
+    var name = document.getElementById('signup-name').value.trim();
+    var email = document.getElementById('signup-email').value.trim();
+    var pass = document.getElementById('signup-pass').value;
+    var err = document.getElementById('signup-error');
+    if (!name || !email || !pass) { showErr(err, 'Please fill all fields!'); return; }
+    if (users[email]) { showErr(err, 'Email already registered!'); return; }
+    if (pass.length < 6) { showErr(err, 'Password must be at least 6 characters!'); return; }
+    var today = new Date().toDateString();
+    users[email] = { name, email, password: pass, premium: false, premiumExpiry: null, usedToday: 0, lastDate: today };
+    localStorage.setItem('sb_users', JSON.stringify(users));
+    currentUser = users[email];
+    localStorage.setItem('sb_current', JSON.stringify(currentUser));
+    showApp();
+    showToast('🎉 Welcome ' + name + '!', '#10b981');
+  }
+
+  function logout() {
+    currentUser = null;
+    localStorage.removeItem('sb_current');
+    document.getElementById('login-overlay').classList.remove('hidden');
+    showLogin();
+  }
+
+  function showApp() {
+    document.getElementById('login-overlay').classList.add('hidden');
+    resetDailyCount();
+    updateNav();
+    updateCounter();
+  }
+
+  function showLogin() {
+    document.getElementById('login-form').style.display = 'block';
+    document.getElementById('signup-form').style.display = 'none';
+  }
+
+  function showSignup() {
+    document.getElementById('login-form').style.display = 'none';
+    document.getElementById('signup-form').style.display = 'block';
+  }
+
+  function showErr(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+
+  // ===== DAILY COUNT =====
+  function resetDailyCount() {
+    var today = new Date().toDateString();
+    if (currentUser.lastDate !== today) {
+      currentUser.usedToday = 0;
+      currentUser.lastDate = today;
+      saveUser();
+    }
+  }
+
+  function saveUser() {
+    users[currentUser.email] = currentUser;
+    localStorage.setItem('sb_users', JSON.stringify(users));
+    localStorage.setItem('sb_current', JSON.stringify(currentUser));
+  }
+
+  function isPremium() {
+    if (!currentUser.premium) return false;
+    if (!currentUser.premiumExpiry) return false;
+    return new Date() < new Date(currentUser.premiumExpiry);
+  }
+
+  function canUse() {
+    if (isPremium()) return true;
+    return currentUser.usedToday < FREE_LIMIT;
+  }
+
+  function useOne() {
+    if (!isPremium()) { currentUser.usedToday++; saveUser(); updateCounter(); }
+  }
+
+  function updateNav() {
+    document.getElementById('nav-user').textContent = '👤 ' + currentUser.name;
+    if (isPremium()) {
+      document.getElementById('nav-premium').style.display = 'inline-block';
+    }
+  }
+
+  function updateCounter() {
+    var dots = document.getElementById('counter-dots');
+    var text = document.getElementById('counter-text');
+    var upgradeSection = document.getElementById('upgrade-section');
+    dots.innerHTML = '';
+    if (isPremium()) {
+      text.textContent = '⭐ Premium — Unlimited questions!';
+      text.style.color = '#10b981';
+      upgradeSection.innerHTML = '<span class="premium-active">✅ Premium Active!</span>';
+      return;
+    }
+    var remaining = FREE_LIMIT - currentUser.usedToday;
+    for (var i = 0; i < FREE_LIMIT; i++) {
+      var dot = document.createElement('div');
+      dot.className = 'dot ' + (i < currentUser.usedToday ? 'used' : 'empty');
+      dots.appendChild(dot);
+    }
+    text.textContent = remaining + ' free questions left today';
+    text.style.color = remaining <= 1 ? '#ef4444' : 'var(--muted)';
+  }
+
+  // ===== GROQ API =====
+  async function callGroq(prompt) {
+    var res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + GROQ_KEY },
+      body: JSON.stringify({ model: 'llama3-70b-8192', messages: [{ role: 'user', content: prompt }], max_tokens: 2048, temperature: 0.7 })
+    });
+    var data = await res.json();
+    if (data.choices && data.choices[0]) return data.choices[0].message.content;
+    throw new Error('API error');
+  }
+
+  // ===== ASK AI =====
+  async function askAI() {
+    if (!canUse()) { document.getElementById('limit-overlay').classList.remove('hidden'); return; }
+    var input = document.getElementById('ask-input').value.trim();
+    if (!input) { showToast('✏️ Please type your question!', '#ef4444'); return; }
+    setLoad('ask', true);
+    try {
+      var prompt = 'You are a friendly expert tutor. Subject: ' + currentSubject + '. Answer this clearly for a student: "' + input + '". Use simple language with examples and proper formatting.';
+      var answer = await callGroq(prompt);
+      useOne();
+      document.getElementById('ask-body').textContent = answer;
+      document.getElementById('ask-output').classList.add('visible');
+      document.getElementById('ask-output').scrollIntoView({ behavior: 'smooth' });
+      showToast('✅ Answer ready!', '#10b981');
+    } catch(e) { showToast('❌ Error! Try again.', '#ef4444'); }
+    setLoad('ask', false);
+  }
+
+  // ===== NOTES =====
+  async function makeNotes() {
+    if (!canUse()) { document.getElementById('limit-overlay').classList.remove('hidden'); return; }
+    var input = document.getElementById('notes-input').value.trim();
+    if (!input) { showToast('✏️ Please enter a topic!', '#ef4444'); return; }
+    setLoad('notes', true);
+    try {
+      var prompt = 'Create beautiful, well-structured study notes for a student. Subject: ' + currentSubject + '. Topic/Text: "' + input + '". Include: Title, Key Points (bullets), Definitions, Summary. Make it easy to study.';
+      var notes = await callGroq(prompt);
+      useOne();
+      document.getElementById('notes-body').textContent = notes;
+      document.getElementById('notes-output').classList.add('visible');
+      document.getElementById('notes-output').scrollIntoView({ behavior: 'smooth' });
+      showToast('📝 Notes ready!', '#10b981');
+    } catch(e) { showToast('❌ Error! Try again.', '#ef4444'); }
+    setLoad('notes', false);
+  }
+
+  // ===== QUIZ =====
+  async function generateQuiz() {
+    if (!canUse()) { document.getElementById('limit-overlay').classList.remove('hidden'); return; }
+    var input = document.getElementById('quiz-input').value.trim();
+    if (!input) { showToast('✏️ Please enter a topic!', '#ef4444'); return; }
+    setLoad('quiz', true);
+    document.getElementById('quiz-area').innerHTML = '';
+    quizScore = 0; quizAnswered = 0;
+    try {
+      var prompt = 'Create 5 multiple choice questions about "' + input + '" for a student. Return ONLY a JSON array, no other text:\n[{"question":"...","options":["A) ...","B) ...","C) ...","D) ..."],"answer":"A) ..."}]';
+      var result = await callGroq(prompt);
+      var clean = result.replace(/```json|```/g,'').trim();
+      var s = clean.indexOf('['); var e = clean.lastIndexOf(']')+1;
+      quizData = JSON.parse(clean.substring(s,e));
+      useOne();
+      renderQuiz();
+      showToast('❓ Quiz ready!', '#10b981');
+    } catch(e) { showToast('❌ Error generating quiz!', '#ef4444'); }
+    setLoad('quiz', false);
+  }
+
+  function renderQuiz() {
+    var area = document.getElementById('quiz-area');
+    area.innerHTML = '';
+    var scoreCard = document.createElement('div');
+    scoreCard.className = 'card'; scoreCard.id = 'score'; scoreCard.style.display = 'none';
+    scoreCard.style.textAlign = 'center';
+    scoreCard.innerHTML = '<div id="score-content"></div>';
+    area.appendChild(scoreCard);
+    quizData.forEach(function(q, i) {
+      var div = document.createElement('div');
+      div.className = 'quiz-q'; div.id = 'q'+i;
+      div.innerHTML = '<p>Q'+(i+1)+'. '+q.question+'</p>';
+      q.options.forEach(function(opt) {
+        var btn = document.createElement('button');
+        btn.className = 'quiz-opt'; btn.textContent = opt;
+        btn.onclick = function() { checkAnswer(i, opt, q.answer, btn); };
+        div.appendChild(btn);
+      });
+      area.appendChild(div);
+    });
+    area.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function checkAnswer(qi, sel, correct, btn) {
+    var qDiv = document.getElementById('q'+qi);
+    qDiv.querySelectorAll('.quiz-opt').forEach(b => b.disabled = true);
+    if (sel === correct) { btn.classList.add('correct'); quizScore++; showToast('✅ Correct!', '#10b981'); }
+    else { btn.classList.add('wrong'); qDiv.querySelectorAll('.quiz-opt').forEach(b => { if(b.textContent===correct) b.classList.add('correct'); }); showToast('❌ Wrong!', '#ef4444'); }
+    quizAnswered++;
+    if (quizAnswered === quizData.length) {
+      var sc = document.getElementById('score'); sc.style.display = 'block';
+      var pct = Math.round((quizScore/quizData.length)*100);
+      var emoji = pct>=80?'🏆':pct>=60?'👍':'📚';
+      document.getElementById('score-content').innerHTML = '<div style="font-size:2.5rem">'+emoji+'</div><div style="font-size:1.4rem;font-weight:900;color:var(--blue);margin:.5rem 0">Score: '+quizScore+'/'+quizData.length+' ('+pct+'%)</div><div style="color:var(--muted);font-size:.9rem">Keep studying and try again!</div>';
+      sc.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  // ===== PAYMENT =====
+  function showPayment() {
+    document.getElementById('limit-overlay').classList.add('hidden');
+    document.getElementById('payment-overlay').classList.remove('hidden');
+  }
+  function closePayment() { document.getElementById('payment-overlay').classList.add('hidden'); }
+  function closeLimit() { document.getElementById('limit-overlay').classList.add('hidden'); }
+
+  function openWhatsApp() {
+    var msg = 'Hi! I have paid ₹99 for StudyBuddy AI Premium.\nName: ' + currentUser.name + '\nEmail: ' + currentUser.email + '\nPlease activate my premium account!';
+    window.open('https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg), '_blank');
+    closePayment();
+    showToast('📱 Opening WhatsApp...', '#25d366');
+  }
+
+  // ===== HELPERS =====
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-'+tab).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function setChip(el) {
+    el.closest('.subject-chips').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    currentSubject = el.textContent;
+  }
+
+  function setLoad(panel, active) {
+    var bar = document.getElementById(panel+'-bar');
+    var text = document.getElementById(panel+'-loading');
+    var btn = document.getElementById(panel+'-btn');
+    if (active) { bar.classList.add('active'); text.classList.add('active'); btn.disabled = true; btn.textContent = '⏳ Loading...'; }
+    else { bar.classList.remove('active'); text.classList.remove('active'); btn.disabled = false; btn.textContent = panel==='ask'?'🤔 Get Answer!':panel==='notes'?'📝 Generate Notes!':'❓ Generate Quiz!'; }
+  }
+
+  function copyText(id) { navigator.clipboard.writeText(document.getElementById(id).textContent); showToast('📋 Copied!', '#10b981'); }
+
+  function downloadNotes() {
+    var text = document.getElementById('notes-body').textContent;
+    var blob = new Blob([text], {type:'text/plain'});
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'studybuddy-notes.txt'; a.click();
+    showToast('⬇️ Downloaded!', '#10b981');
+  }
+
+  function showToast(msg, color) {
+    var t = document.getElementById('toast'); t.textContent = msg; t.style.background = color||'#10b981';
+    t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2800);
+  }
+</script>
+</body>
+</html>
